@@ -15,7 +15,7 @@ use std::thread;
 use std::time::Duration;
 
 const SCPI_DELAY: Duration = Duration::from_millis(100);
-const AUTO_POLL_INTERVAL: Duration = Duration::from_millis(500);
+const AUTO_POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 /// Opens the port, executes one or more SCPI writes, and closes immediately on drop.
 fn send_commands(port_name: &str, baud: u32, cmds: &[String]) -> Result<(), String> {

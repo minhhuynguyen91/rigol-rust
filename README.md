@@ -1,15 +1,16 @@
 # Rigol DP700 Power Supply Control (Rust GUI)
 
-A lightweight, cross-platform desktop GUI for controlling **Rigol DP700 series** programmable DC power supplies (DP711 / DP712) over RS232 using SCPI commands. Built in pure Rust with [`eframe` / `egui`](https://github.com) and [`serialport`](https://github.com).
+A lightweight, cross-platform desktop GUI for controlling **Rigol DP700 series** programmable DC power supplies (DP711 / DP712) over RS232 using SCPI commands. Built in pure Rust with [`eframe` / `egui`](https://github.com) (`glow` OpenGL backend) and [`serialport`](https://github.com).
 
 ## Features
 
-- **Cross-Platform Port Discovery**
-  - **Windows:** Displays friendly Device Manager port names (e.g., `USB Serial Port (COM3)` or `USB-SERIAL CH340 (COM4)`).
-  - **macOS:** Filters automatically for `/dev/cu.*` callout serial devices to prevent modem DCD blocking.
+- **Port-Sharing (Open-Per-Command) Architecture:** Opens the serial port only for the duration of a single SCPI command or measurement and releases it immediately afterward—allowing external Python scripts, CLI tools, or serial monitors to share the same COM / `/dev/cu.*` port without `Access Denied` or `Resource Busy` conflicts.
+- **Cross-Platform Port Discovery:**
+  - **Windows:** Uses Windows SetupAPI (`SPDRP_FRIENDLYNAME`) to display full Device Manager names (e.g., `Communications Port (COM1)`, `USB-SERIAL CH340 (COM4)`).
+  - **macOS:** Filters automatically for `/dev/cu.*` callout serial devices to avoid modem DCD blocking.
   - **Linux:** Detects `/dev/ttyUSB*` and `/dev/ttyACM*` serial adapters.
-- **Live Telemetry:** Polls real-time output **Voltage (V)**, **Current (A)**, and **Power (W)** on a non-blocking background thread.
-- **Output & Setpoint Control:** Adjust voltage (`0–50 V`) and current (`0–5 A`) limits and toggle channel output (`ON` / `OFF`).
+- **On-Demand & Optional Auto-Poll Telemetry:** Read live **Voltage (V)**, **Current (A)**, and **Power (W)** manually with **Read Now**, or toggle **Auto-Poll (100ms)** for continuous monitoring while still releasing the port between cycles.
+- **Output & Setpoint Control:** Set voltage (`0–50 V`) and current (`0–5 A`) limits and toggle channel output (`ON` / `OFF`).
 - **Hardware Protection (OVP & OCP / OVA):** Configure and toggle Over-Voltage Protection (`OVP`) and Over-Current Protection (`OCP` / `OVA`) limits directly from the interface.
 - **Standalone Single Binary:** Compiles to a single native executable with zero external runtime dependencies.
 
@@ -32,10 +33,13 @@ A lightweight, cross-platform desktop GUI for controlling **Rigol DP700 series**
 rigol-dp700-cli/
 ├── Cargo.toml
 └── src/
-    ├── main.rs      # Application entry point and window configuration
-    ├── types.rs     # Shared UI commands, PSU events, and port structs
-    ├── serial.rs    # Background serial worker, SCPI driver & port scanner
-    └── ui.rs        # eframe/egui state management and UI rendering
+    ├── main.rs            # Entry point & native window configuration
+    ├── types.rs           # Shared UI commands, PSU events & port structs
+    ├── ui.rs              # eframe/egui state management & UI rendering
+    └── serial/
+        ├── mod.rs         # Open-per-command SCPI I/O & background worker
+        ├── windows.rs     # Windows SetupAPI Device Manager port discovery
+        └── unix.rs        # macOS (/dev/cu.*) & Linux (/dev/tty*) port discovery
 ```
 
 ## Getting Started

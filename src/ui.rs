@@ -2,7 +2,7 @@ use crate::serial::{scan_ports, spawn_serial_worker};
 use crate::types::{PortOption, PsuEvent, UiCommand};
 use eframe::egui;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::time::Duration;
+use std::time::{Duration};
 
 pub struct RigolApp {
     available_ports: Vec<PortOption>,
@@ -141,7 +141,7 @@ impl RigolApp {
 
                 ui.add_space(10.0);
 
-                if ui.checkbox(&mut self.auto_poll, "Auto-Poll (500ms)").changed() {
+                if ui.checkbox(&mut self.auto_poll, "Auto-Poll (100ms)").changed() {
                     self.sync_auto_poll();
                 }
             });
@@ -231,12 +231,21 @@ impl eframe::App for RigolApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.process_events();
 
-        if self.auto_poll {
-            ui.ctx().request_repaint_after(Duration::from_millis(250));
-        }
+        // Keep the fractional-second UTC clock and 100ms polling smooth
+        ui.ctx().request_repaint_after(Duration::from_millis(50));
 
         egui::CentralPanel::default().show(ui, |ui| {
-            ui.heading("Rigol DP700 Power Supply");
+            ui.horizontal(|ui| {
+                ui.heading("Rigol DP700 Power Supply");
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.monospace(
+                        egui::RichText::new(crate::clock::current_local_clock())
+                            .strong()
+                            .size(15.0),
+                    );
+                });
+            });
+
             ui.separator();
             self.render_connection_bar(ui);
             ui.separator();
