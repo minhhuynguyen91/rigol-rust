@@ -1,17 +1,17 @@
 #[derive(Debug, Clone)]
 pub enum UiCommand {
-    Connect { port: String, baud: u32 },
-    Disconnect,
-    Set { voltage: f64, current: f64 },
-    Output(bool),
-    SetOvp { value: f64, enabled: bool },
-    SetOcp { value: f64, enabled: bool },
+    TestConnection { port: String, baud: u32 },
+    Set { port: String, baud: u32, voltage: f64, current: f64 },
+    Output { port: String, baud: u32, on: bool },
+    SetOvp { port: String, baud: u32, value: f64, enabled: bool },
+    SetOcp { port: String, baud: u32, value: f64, enabled: bool },
+    Measure { port: String, baud: u32 },
+    SetAutoPoll { enabled: bool, port: String, baud: u32 },
 }
 
 #[derive(Debug, Clone)]
 pub enum PsuEvent {
-    Connected(String),
-    Disconnected(String),
+    Status(String),
     Measurement { v: String, i: String, p: String },
 }
 
