@@ -9,6 +9,7 @@ A lightweight, cross-platform desktop GUI for controlling **Rigol DP700 series**
   - **Windows:** Uses Windows SetupAPI (`SPDRP_FRIENDLYNAME`) to display full Device Manager names (e.g., `Communications Port (COM1)`, `USB-SERIAL CH340 (COM4)`).
   - **macOS:** Filters automatically for `/dev/cu.*` callout serial devices to avoid modem DCD blocking.
   - **Linux:** Detects `/dev/ttyUSB*` and `/dev/ttyACM*` serial adapters.
+- **Native 24-Hour Local Machine Clock (`HH:MM:SS.cc`):** Reads the exact OS wall-clock time directly from the local system (`GetLocalTime` on Windows, `localtime_r` on macOS/Linux) with hundredths-of-a-second precision.
 - **On-Demand & Optional Auto-Poll Telemetry:** Read live **Voltage (V)**, **Current (A)**, and **Power (W)** manually with **Read Now**, or toggle **Auto-Poll (100ms)** for continuous monitoring while still releasing the port between cycles.
 - **Output & Setpoint Control:** Set voltage (`0–50 V`) and current (`0–5 A`) limits and toggle channel output (`ON` / `OFF`).
 - **Hardware Protection (OVP & OCP / OVA):** Configure and toggle Over-Voltage Protection (`OVP`) and Over-Current Protection (`OCP` / `OVA`) limits directly from the interface.
@@ -34,6 +35,7 @@ rigol-dp700-cli/
 ├── Cargo.toml
 └── src/
     ├── main.rs            # Entry point & native window configuration
+    ├── clock.rs           # Native OS 24-hour local machine clock (Windows/Unix)
     ├── types.rs           # Shared UI commands, PSU events & port structs
     ├── ui.rs              # eframe/egui state management & UI rendering
     └── serial/
