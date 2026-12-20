@@ -2,7 +2,7 @@ use crate::serial::{scan_ports, spawn_serial_worker};
 use crate::types::{PortOption, PsuEvent, UiCommand};
 use eframe::egui;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::time::{Duration};
+use std::time::Duration;
 
 pub struct RigolApp {
     available_ports: Vec<PortOption>,
@@ -13,6 +13,7 @@ pub struct RigolApp {
 
     target_v: f64,
     target_i: f64,
+    quick_voltages: [f64; 3],
     output_on: bool,
 
     ovp_val: f64,
@@ -58,6 +59,7 @@ impl RigolApp {
             status_msg: "Idle (port closed & shared)".into(),
             target_v: 5.0,
             target_i: 1.0,
+            quick_voltages: [5.0, 12.0, 18.0],
             output_on: false,
             ovp_val: 30.0,
             ovp_on: false,
@@ -76,6 +78,15 @@ impl RigolApp {
             enabled: self.auto_poll,
             port: self.selected_port.port_name.clone(),
             baud: self.baud_rate,
+        });
+    }
+
+    fn apply_setpoint(&self) {
+        let _ = self.cmd_tx.send(UiCommand::Set {
+            port: self.selected_port.port_name.clone(),
+            baud: self.baud_rate,
+            voltage: self.target_v,
+            current: self.target_i,
         });
     }
 
@@ -155,6 +166,35 @@ impl RigolApp {
         });
     }
 
+    fn render_quick_presets(&mut self, ui: &mut egui::Ui) {
+        ui.group(|ui| {
+            ui.horizontal(|ui| {
+                ui.label("Quick Voltage:");
+                for &preset_v in &self.quick_voltages {
+                    let label = format!("{:.1} V", preset_v);
+                    if ui.button(label).clicked() {
+                        self.target_v = preset_v;
+                        self.apply_setpoint();
+                    }
+                }
+            });
+
+            ui.collapsing("Edit Presets", |ui| {
+                ui.horizontal(|ui| {
+                    for (idx, preset_v) in self.quick_voltages.iter_mut().enumerate() {
+                        ui.label(format!("P{}:", idx + 1));
+                        ui.add(
+                            egui::DragValue::new(preset_v)
+                                .speed(0.1)
+                                .range(0.0..=50.0)
+                                .suffix(" V"),
+                        );
+                    }
+                });
+            });
+        });
+    }
+
     fn render_controls(&mut self, ui: &mut egui::Ui) {
         // Voltage & Current Setpoints
         ui.horizontal(|ui| {
@@ -163,14 +203,14 @@ impl RigolApp {
             ui.label("Current (A):");
             ui.add(egui::DragValue::new(&mut self.target_i).speed(0.05).range(0.0..=5.0));
             if ui.button("Apply").clicked() {
-                let _ = self.cmd_tx.send(UiCommand::Set {
-                    port: self.selected_port.port_name.clone(),
-                    baud: self.baud_rate,
-                    voltage: self.target_v,
-                    current: self.target_i,
-                });
+                self.apply_setpoint();
             }
         });
+
+        ui.add_space(8.0);
+
+        // Quick Voltage Presets
+        self.render_quick_presets(ui);
 
         ui.add_space(8.0);
 
@@ -231,7 +271,7 @@ impl eframe::App for RigolApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.process_events();
 
-        // Keep the fractional-second UTC clock and 100ms polling smooth
+        // Keep the fractional-second local clock and 100ms polling smooth
         ui.ctx().request_repaint_after(Duration::from_millis(50));
 
         egui::CentralPanel::default().show(ui, |ui| {
