@@ -27,6 +27,7 @@ pub struct RigolApp {
 
     cmd_tx: Sender<UiCommand>,
     evt_rx: Receiver<PsuEvent>,
+    dark_mode: bool,
 }
 
 impl RigolApp {
@@ -70,6 +71,7 @@ impl RigolApp {
             meas_p: "0.000".into(),
             cmd_tx,
             evt_rx,
+            dark_mode: true,
         }
     }
 
@@ -271,6 +273,14 @@ impl eframe::App for RigolApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.process_events();
 
+        // Apply active theme
+        let visuals = if self.dark_mode {
+            egui::Visuals::dark()
+        } else {
+            egui::Visuals::light()
+        };
+        ui.ctx().set_visuals(visuals);
+
         // Keep the fractional-second local clock and 100ms polling smooth
         ui.ctx().request_repaint_after(Duration::from_millis(50));
 
@@ -278,6 +288,13 @@ impl eframe::App for RigolApp {
             ui.horizontal(|ui| {
                 ui.heading("Rigol DP700 Power Supply");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let theme_label = if self.dark_mode { "☀ Light" } else { "🌙 Dark" };
+                    if ui.button(theme_label).clicked() {
+                        self.dark_mode = !self.dark_mode;
+                    }
+
+                    ui.add_space(10.0);
+
                     ui.monospace(
                         egui::RichText::new(crate::clock::current_local_clock())
                             .strong()
@@ -295,3 +312,4 @@ impl eframe::App for RigolApp {
         });
     }
 }
+
