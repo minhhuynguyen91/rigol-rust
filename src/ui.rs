@@ -142,6 +142,21 @@ impl RigolApp {
     }
 
     fn render_measurements(&mut self, ui: &mut egui::Ui) {
+        // High-contrast colors tuned for Dark Mode vs Light Mode
+        let (v_color, i_color, p_color) = if self.dark_mode {
+            (
+                egui::Color32::from_rgb(0, 230, 118),  // Bright emerald green
+                egui::Color32::from_rgb(255, 193, 7),  // Bright amber
+                egui::Color32::from_rgb(64, 196, 255), // Bright sky blue
+            )
+        } else {
+            (
+                egui::Color32::from_rgb(0, 130, 50),   // Deep high-contrast green
+                egui::Color32::from_rgb(180, 95, 0),   // Deep burnt amber
+                egui::Color32::from_rgb(0, 100, 180),  // Deep cobalt blue
+            )
+        };
+
         ui.group(|ui| {
             ui.horizontal(|ui| {
                 ui.label("Measurement:");
@@ -158,15 +173,37 @@ impl RigolApp {
                     self.sync_auto_poll();
                 }
             });
+
+            ui.add_space(4.0);
+
             ui.horizontal(|ui| {
-                ui.heading(format!("{} V", self.meas_v));
-                ui.add_space(15.0);
-                ui.heading(format!("{} A", self.meas_i));
-                ui.add_space(15.0);
-                ui.heading(format!("{} W", self.meas_p));
+                ui.label(
+                    egui::RichText::new(format!("{} V", self.meas_v))
+                        .monospace()
+                        .strong()
+                        .size(24.0)
+                        .color(v_color),
+                );
+                ui.add_space(20.0);
+                ui.label(
+                    egui::RichText::new(format!("{} A", self.meas_i))
+                        .monospace()
+                        .strong()
+                        .size(24.0)
+                        .color(i_color),
+                );
+                ui.add_space(20.0);
+                ui.label(
+                    egui::RichText::new(format!("{} W", self.meas_p))
+                        .monospace()
+                        .strong()
+                        .size(24.0)
+                        .color(p_color),
+                );
             });
         });
     }
+
 
     fn render_quick_presets(&mut self, ui: &mut egui::Ui) {
         ui.group(|ui| {
